@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ninth World Explorer Pack</title>
+<style>
+  :root {
+    --bg-dark: #161412;
+    --panel-bg: #221e1b;
+    --panel-border: #3d352e;
+    --accent-cyan: #38bdf8;
+    --accent-amber: #f59e0b;
+    --text-main: #f3efe6;
+    --text-muted: #a89f91;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Sidebar Menu */
+  #sidebar {
+    width: 310px;
+    background: var(--panel-bg);
+    border-right: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    gap: 12px;
+    z-index: 10;
+  }
+
+  h1 {
+    font-size: 1.05rem;
+    margin: 0;
+    letter-spacing: 0.5px;
+    color: var(--accent-cyan);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Category Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    background: #2e2824;
+    border: 1px solid var(--panel-border);
+    color: var(--text-muted);
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .tab-btn:hover { color: var(--text-main); }
+  .tab-btn.active {
+    background: #1e3a4c;
+    border-color: var(--accent-cyan);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Item Palette */
+  #item-library {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    align-content: start;
+    padding-right: 4px;
+  }
+
+  .lib-item {
+    background: #2b2521;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .lib-item:hover {
+    border-color: var(--accent-amber);
+    transform: translateY(-2px);
+  }
+
+  .lib-item img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .lib-item span {
+    font-size: 0.75rem;
+    color: var(--text-main);
+    word-break: break-word;
+  }
+
+  /* Controls & Buttons */
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px solid var(--panel-border);
+    padding-top: 10px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  button.action-btn, label.action-btn {
+    flex: 1;
+    background: #332c27;
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    padding: 7px 8px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.15s;
+  }
+
+  button.action-btn:hover, label.action-btn:hover {
+    background: #423932;
+    border-color: var(--accent-cyan);
+  }
+
+  input[type="file"] { display: none; }
+
+  /* Main Backpack Canvas */
+  #workspace {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #26221e 0%, #12100e 100%);
+    overflow: hidden;
+  }
+
+  #backpack-stage {
+    position: relative;
+    width: 92%;
+    height: 92%;
+    max-width: 950px;
+    max-height: 750px;
+    border: 2px dashed #3d352e;
+    border-radius: 14px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    overflow: hidden;
+  }
+
+  /* Placed Items on Canvas */
+  .placed-item {
+    position: absolute;
+    cursor: grab;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    touch-action: none;
+  }
+
+  .placed-item:active { cursor: grabbing; }
+
+  .placed-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+  }
+
+  .placed-item.selected {
+    outline: 1px dashed var(--accent-cyan);
+    background: rgba(56, 189, 248, 0.08);
+    border-radius: 6px;
+  }
+
+  /* Floating Toolbar for Selected Item */
+  #item-toolbar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(24, 21, 18, 0.92);
+    border: 1px solid var(--accent-cyan);
+    padding: 6px 12px;
+    border-radius: 20px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    z-index: 50;
+    font-size: 0.8rem;
+  }
+
+  #item-toolbar button {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    border-radius: 4px;
+    padding: 3px 8px;
+    cursor: pointer;
+  }
+
+  #item-toolbar button:hover { border-color: var(--accent-cyan); }
+  #item-toolbar button.danger:hover { border-color: #ef4444; color: #ef4444; }
+
+  .hint {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: rgba(0,0,0,0.45);
+    padding: 4px 10px;
+    border-radius: 12px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h1>
+    <span>EXPLORER PACK</span>
+    <span id="item-count" style="font-size:0.75rem; color:var(--text-muted);">0 items</span>
+  </h1>
+
+  <!-- Category Filters -->
+  <div class="tabs" id="category-tabs">
+    <button class="tab-btn active" data-cat="all">All</button>
+    <button class="tab-btn" data-cat="cyphers">Cyphers</button>
+    <button class="tab-btn" data-cat="weapons">Weapons</button>
+    <button class="tab-btn" data-cat="gear">Gear</button>
+    <button class="tab-btn" data-cat="oddities">Oddities</button>
+  </div>
+
+  <!-- Click-to-Add Item Library -->
+  <div id="item-library"></div>
+
+  <!-- Custom Upload & Save Controls -->
+  <div class="control-group">
+    <div class="btn-row">
+      <label class="action-btn">
+        + Add Item Image
+        <input type="file" id="upload-item" accept="image/*" multiple>
+      </label>
+      <label class="action-btn">
+        Change Bag BG
+        <input type="file" id="upload-bg" accept="image/*">
+      </label>
+    </div>
+    <div class="btn-row">
+      <button class="action-btn" id="btn-export">Export JSON</button>
+      <label class="action-btn">
+        Import JSON
+        <input type="file" id="import-json" accept=".json">
+      </label>
+      <button class="action-btn" id="btn-clear" title="Empty Backpack">Clear</button>
+    </div>
+  </div>
+</div>
+
+<div id="workspace">
+  <div class="hint">Click an item on the left to drop it in • Scroll wheel to resize • Drag freely</div>
+  <div id="backpack-stage"></div>
+
+  <div id="item-toolbar">
+    <span id="selected-label">Item</span>
+    <button id="btn-smaller" title="Shrink">-</button>
+    <button id="btn-bigger" title="Enlarge">+</button>
+    <button id="btn-rotate" title="Rotate 45°">↻</button>
+    <button id="btn-front" title="Bring to Front">Front</button>
+    <button id="btn-delete" class="danger" title="Remove Item">Remove</button>
+  </div>
+</div>
+
+<script>
+  // Built-in SVG Starter Icons (No external links needed)
+  const svgIcon = (inner) =>
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(`<svg xmlns="http://w3.org" viewBox="0 0 100 100">${inner}</svg>`);
+
+  const DEFAULT_BACKPACK_SVG = svgIcon(`
+    <rect x="14" y="16" width="72" height="72" rx="18" fill="#4a3222" stroke="#26180f" stroke-width="3"/>
+    <rect x="22" y="26" width="56" height="52" rx="12" fill="#2d1e14" stroke="#6e4b34" stroke-width="2"/>
+    <rect x="6" y="34" width="12" height="36" rx="5" fill="#3d291c" stroke="#26180f" stroke-width="2"/>
+    <rect x="82" y="34" width="12" height="36" rx="5" fill="#3d291c" stroke="#26180f" stroke-width="2"/>
+    <path d="M26 16 Q50 4 74 16 L70 28 Q50 22 30 28 Z" fill="#5c3e2b" stroke="#26180f" stroke-width="2"/>
+    <circle cx="80" cy="64" r="4" fill="#38bdf8"/>
+    <path d="M76 64 L76 74 L68 74" fill="none" stroke="#38bdf8" stroke-width="2"/>
+  `);
+
+  const STARTER_ITEMS = [
+    { name: 'Detonation Cypher', cat: 'cyphers', img: svgIcon('<circle cx="50" cy="54" r="24" fill="#334155" stroke="#94a3b8" stroke-width="3"/><circle cx="50" cy="54" r="10" fill="#38bdf8"/><rect x="44" y="22" width="12" height="10" rx="2" fill="#f59e0b"/>') },
+    { name: 'Injector Vials', cat: 'cyphers', img: svgIcon('<rect x="34" y="25" width="12" height="50" rx="4" fill="#0ea5e9" stroke="#e2e8f0" stroke-width="2"/><rect x="54" y="30" width="12" height="45" rx="4" fill="#10b981" stroke="#e2e8f0" stroke-width="2"/>') },
+    { name: 'Buzzer Pistol', cat: 'weapons', img: svgIcon('<path d="M22 38 L76 38 L72 52 L44 52 L38 72 L24 70 L30 50 L22 50 Z" fill="#64748b" stroke="#1e293b" stroke-width="3"/><circle cx="64" cy="45" r="3" fill="#38bdf8"/>') },
+    { name: 'Synth Blade', cat: 'weapons', img: svgIcon('<path d="M24 76 L68 24 L78 22 L76 32 L32 82 Z" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><line x1="20" y1="68" x2="38" y2="84" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>') },
+    { name: 'Glowglobe', cat: 'gear', img: svgIcon('<circle cx="50" cy="50" r="22" fill="#fef08a" stroke="#eab308" stroke-width="3"/><circle cx="50" cy="50" r="12" fill="#ffffff" opacity="0.8"/>') },
+    { name: '50ft Rope', cat: 'gear', img: svgIcon('<ellipse cx="50" cy="50" rx="26" ry="18" fill="none" stroke="#d97706" stroke-width="8"/><ellipse cx="50" cy="50" rx="18" ry="11" fill="none" stroke="#b45309" stroke-width="4"/>') },
+    { name: 'Rations (3d)', cat: 'gear', img: svgIcon('<rect x="26" y="34" width="48" height="34" rx="6" fill="#92400e" stroke="#451a03" stroke-width="3"/><line x1="42" y1="34" x2="42" y2="68" stroke="#f59e0b" stroke-width="3"/><line x1="58" y1="34" x2="58" y2="68" stroke="#f59e0b" stroke-width="3"/>') },
