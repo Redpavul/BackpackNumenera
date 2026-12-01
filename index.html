@@ -98,7 +98,7 @@
 
 <!-- ===== BARRE LATÉRALE ===== -->
 <div id="sidebar">
-  <h1><span>EXPLORER PACK</span><span id="count">0 objet</span></h1>
+  <h1><span id="title">EXPLORER PACK</span><span id="count">0 objet</span></h1>
 
   <!-- Les deux onglets : data-tab = id du panneau affiché -->
   <div class="tabs">
@@ -177,14 +177,20 @@
 
 <script>
   /* ===== 1. DONNÉES DE BASE ===== */
-  // Emojis suggérés dans l'onglet "Ajouter". Pour en ajouter : les coller dans cette liste.
-  const EMOJIS = ['🗡️','⚔️','🏹','🔫','🛡️','💣','🧪','⚗️','💊','🩹','🔦','💡','🧭','🗝️','🔑','📜','📖','🎒','🧰','🔧',
-    '⚙️','🔩','🪢','🍖','🍞','💧','🔮','💎','🪙','💰','🧿','🦴','🧬','🔋','⚡','🤖','👁️','🧲','📡','🛰️','🕯️','📦'];
+  // Emojis suggérés dans l'onglet "Ajouter" (armes, outils, potions). Pour en ajouter : les coller dans une ligne.
+  const EMOJIS = [
+    '🗡️','⚔️','🏹','🔫','🛡️','💣',                      // armes
+    '🔦','⚙️',                                           // outils
+    '🧪','⚗️','💊','🩹'                                   // potions
+  ];
 
   /* ===== 2. ÉTAT DE L'APPLICATION =====
      placed[i] = {id, name, emoji, x, y (centre en %), size (% largeur), rot (°), z}
      La liste textuelle de l'onglet Équipement = ce tableau. */
-  const KEY = 'ninth-world-pack-v2';
+  // Un inventaire par personnage : index.html?perso=alice (chaque nom = sa propre sauvegarde).
+  // Sans paramètre, on retrouve l'inventaire d'origine.
+  const PERSO = (new URLSearchParams(location.search).get('perso') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+  const KEY = 'ninth-world-pack-v2' + (PERSO ? '-' + PERSO : '');
   let S = {placed: [], bg: null, nextId: 1, z: 1};
   let selected = null;
   let infoId = null;   // id de l'objet dont la fiche est ouverte
@@ -406,6 +412,9 @@
   $('#clear').onclick = () => { if (confirm('Vider le sac ?')) { S.placed = []; selected = null; render(); save(); } };
 
   /* ===== 10. DÉMARRAGE ===== */
+  if (PERSO) { $('#title').textContent = 'PACK · ' + PERSO.toUpperCase(); document.title = 'Pack · ' + PERSO; }
+  // Si le même inventaire est ouvert dans une autre fenêtre/onglet, on recharge ses modifications en direct
+  window.addEventListener('storage', e => { if (e.key === KEY) { load(); render(); } });
   load(); markPicked(); render();
 </script>
 </body>
