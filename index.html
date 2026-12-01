@@ -1,328 +1,325 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ninth World Explorer Pack</title>
 <style>
-  :root {
-    --bg-dark: #161412;
-    --panel-bg: #221e1b;
-    --panel-border: #3d352e;
-    --accent-cyan: #38bdf8;
-    --accent-amber: #f59e0b;
-    --text-main: #f3efe6;
-    --text-muted: #a89f91;
-  }
+  /* ===== Couleurs : modifier ici change toute l'apparence ===== */
+  :root{--bg:#161412;--panel:#221e1b;--border:#3d352e;--cyan:#38bdf8;--amber:#f59e0b;--text:#f3efe6;--muted:#a89f91}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;overflow:hidden}
 
-  * { box-sizing: border-box; user-select: none; }
+  /* ===== Barre latérale ===== */
+  #sidebar{width:300px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px;gap:10px;z-index:10}
+  h1{font-size:1rem;margin:0;color:var(--cyan);display:flex;justify-content:space-between;align-items:center}
+  #count{font-size:.75rem;color:var(--muted)}
+  button,label.btn{background:#332c27;border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:5px;font-size:.8rem;cursor:pointer;text-align:center;flex:1}
+  button:hover,label.btn:hover{border-color:var(--cyan);background:#423932}
+  input[type=file]{display:none}
+  input[type=text]{background:#2b2521;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:8px;font-size:.9rem;width:100%}
+  input[type=text]:focus{outline:none;border-color:var(--cyan)}
+  .row{display:flex;gap:6px}
+  input[type=number]{background:#2b2521;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:8px;font-size:.9rem;width:90px}
+  input[type=number]:focus{outline:none;border-color:var(--cyan)}
+  .item .q{flex:none;padding:0 7px;font-size:.9rem;line-height:1.4}
 
-  body {
-    margin: 0;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background-color: var(--bg-dark);
-    color: var(--text-main);
-    display: flex;
-    height: 100vh;
-    overflow: hidden;
-  }
+  /* Les deux onglets (Ajouter / Équipement) */
+  .tabs{display:flex;gap:4px}
+  .tab.active{background:#1e3a4c;border-color:var(--cyan);color:#fff;font-weight:600}
+  .panel{flex:1;overflow-y:auto;display:none;flex-direction:column;gap:8px;min-height:0}
+  .panel.active{display:flex}
+  .lbl{font-size:.72rem;color:var(--muted);margin-top:2px}
 
-  /* Sidebar Menu */
-  #sidebar {
-    width: 310px;
-    background: var(--panel-bg);
-    border-right: 1px solid var(--panel-border);
-    display: flex;
-    flex-direction: column;
-    padding: 14px;
-    gap: 12px;
-    z-index: 10;
-  }
+  /* Onglet "Ajouter" : aperçu de l'emoji + sa saisie, puis grille de suggestions */
+  #emoji{width:64px;font-size:1.6rem;text-align:center;padding:4px}
+  #picker{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  #picker button{flex:none;font-size:1.2rem;padding:4px 0}
+  #picker button.on{border-color:var(--amber);background:#4a3a22}
 
-  h1 {
-    font-size: 1.05rem;
-    margin: 0;
-    letter-spacing: 0.5px;
-    color: var(--accent-cyan);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+  /* Onglet "Équipement" : liste textuelle */
+  .item{display:flex;align-items:center;gap:8px;background:#2b2521;border:1px solid var(--border);border-radius:6px;padding:6px 8px;cursor:pointer}
+  .item:hover{border-color:var(--amber)}
+  .item.sel{border-color:var(--cyan);background:#1e3a4c}
+  .item .e{font-size:1.3rem}
+  .item .n{flex:1;font-size:.85rem;word-break:break-word}
+  .item .x{color:var(--muted);padding:0 4px}
+  .item .x:hover{color:#ef4444}
+  .empty{color:var(--muted);font-size:.8rem;text-align:center;margin-top:20px}
+  .tools{border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 
-  /* Category Tabs */
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
+  /* ===== Zone de travail ===== */
+  #workspace{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#26221e,#12100e);overflow:hidden;min-width:0}
+  /* La scène : fond = image du sac ; les objets sont positionnés en % de cette zone (adaptatif) */
+  #stage{position:relative;width:94%;height:94%;max-width:950px;max-height:750px;border:2px dashed var(--border);border-radius:14px;background-size:contain;background-position:center;background-repeat:no-repeat;overflow:hidden;user-select:none}
+  .hint{position:absolute;top:8px;right:12px;font-size:.72rem;color:var(--muted);background:rgba(0,0,0,.45);padding:3px 10px;border-radius:12px;pointer-events:none;z-index:5}
 
-  .tab-btn {
-    background: #2e2824;
-    border: 1px solid var(--panel-border);
-    color: var(--text-muted);
-    padding: 5px 8px;
-    border-radius: 5px;
-    font-size: 0.78rem;
-    cursor: pointer;
-    transition: 0.15s;
-  }
+  /* Objet posé : left/top = centre en %, width = taille en % de la scène.
+     container-type permet à l'emoji de suivre la taille de l'objet (unité cqw). */
+  .placed{position:absolute;aspect-ratio:1;cursor:grab;touch-action:none;container-type:inline-size}
+  .placed:active{cursor:grabbing}
+  .placed .em{display:block;text-align:center;font-size:78cqw;line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.7));pointer-events:none}
+  .placed .nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.68rem;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
+  .placed.sel{outline:1px dashed var(--cyan);background:rgba(56,189,248,.1);border-radius:6px}
 
-  .tab-btn:hover { color: var(--text-main); }
-  .tab-btn.active {
-    background: #1e3a4c;
-    border-color: var(--accent-cyan);
-    color: #fff;
-    font-weight: 600;
-  }
+  /* Barre d'outils flottante de l'objet sélectionné */
+  #toolbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(24,21,18,.94);border:1px solid var(--cyan);padding:6px 12px;border-radius:20px;display:none;align-items:center;gap:6px;z-index:50;font-size:.8rem;flex-wrap:wrap;justify-content:center;max-width:96%}
+  #toolbar button{flex:none}
+  #toolbar .danger:hover{border-color:#ef4444;color:#ef4444}
 
-  /* Item Palette */
-  #item-library {
-    flex: 1;
-    overflow-y: auto;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    align-content: start;
-    padding-right: 4px;
-  }
-
-  .lib-item {
-    background: #2b2521;
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    padding: 8px;
-    text-align: center;
-    cursor: pointer;
-    transition: transform 0.1s, border-color 0.15s;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .lib-item:hover {
-    border-color: var(--accent-amber);
-    transform: translateY(-2px);
-  }
-
-  .lib-item img {
-    width: 48px;
-    height: 48px;
-    object-fit: contain;
-    pointer-events: none;
-  }
-
-  .lib-item span {
-    font-size: 0.75rem;
-    color: var(--text-main);
-    word-break: break-word;
-  }
-
-  /* Controls & Buttons */
-  .control-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    border-top: 1px solid var(--panel-border);
-    padding-top: 10px;
-  }
-
-  .btn-row {
-    display: flex;
-    gap: 6px;
-  }
-
-  button.action-btn, label.action-btn {
-    flex: 1;
-    background: #332c27;
-    border: 1px solid var(--panel-border);
-    color: var(--text-main);
-    padding: 7px 8px;
-    border-radius: 5px;
-    font-size: 0.78rem;
-    cursor: pointer;
-    text-align: center;
-    transition: 0.15s;
-  }
-
-  button.action-btn:hover, label.action-btn:hover {
-    background: #423932;
-    border-color: var(--accent-cyan);
-  }
-
-  input[type="file"] { display: none; }
-
-  /* Main Backpack Canvas */
-  #workspace {
-    flex: 1;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle at center, #26221e 0%, #12100e 100%);
-    overflow: hidden;
-  }
-
-  #backpack-stage {
-    position: relative;
-    width: 92%;
-    height: 92%;
-    max-width: 950px;
-    max-height: 750px;
-    border: 2px dashed #3d352e;
-    border-radius: 14px;
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
-    overflow: hidden;
-  }
-
-  /* Placed Items on Canvas */
-  .placed-item {
-    position: absolute;
-    cursor: grab;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    touch-action: none;
-  }
-
-  .placed-item:active { cursor: grabbing; }
-
-  .placed-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.75));
-    pointer-events: none;
-  }
-
-  .placed-item.selected {
-    outline: 1px dashed var(--accent-cyan);
-    background: rgba(56, 189, 248, 0.08);
-    border-radius: 6px;
-  }
-
-  /* Floating Toolbar for Selected Item */
-  #item-toolbar {
-    position: absolute;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(24, 21, 18, 0.92);
-    border: 1px solid var(--accent-cyan);
-    padding: 6px 12px;
-    border-radius: 20px;
-    display: none;
-    align-items: center;
-    gap: 10px;
-    z-index: 50;
-    font-size: 0.8rem;
-  }
-
-  #item-toolbar button {
-    background: transparent;
-    border: 1px solid var(--panel-border);
-    color: var(--text-main);
-    border-radius: 4px;
-    padding: 3px 8px;
-    cursor: pointer;
-  }
-
-  #item-toolbar button:hover { border-color: var(--accent-cyan); }
-  #item-toolbar button.danger:hover { border-color: #ef4444; color: #ef4444; }
-
-  .hint {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    background: rgba(0,0,0,0.45);
-    padding: 4px 10px;
-    border-radius: 12px;
-    pointer-events: none;
-  }
+  /* Mobile / petit iframe Notion : sidebar en haut */
+  @media(max-width:700px){body{flex-direction:column}#sidebar{width:100%;height:46%;border-right:0;border-bottom:1px solid var(--border)}.hint{display:none}}
 </style>
 </head>
 <body>
 
+<!-- ===== BARRE LATÉRALE ===== -->
 <div id="sidebar">
-  <h1>
-    <span>EXPLORER PACK</span>
-    <span id="item-count" style="font-size:0.75rem; color:var(--text-muted);">0 items</span>
-  </h1>
+  <h1><span>EXPLORER PACK</span><span id="count">0 objet</span></h1>
 
-  <!-- Category Filters -->
-  <div class="tabs" id="category-tabs">
-    <button class="tab-btn active" data-cat="all">All</button>
-    <button class="tab-btn" data-cat="cyphers">Cyphers</button>
-    <button class="tab-btn" data-cat="weapons">Weapons</button>
-    <button class="tab-btn" data-cat="gear">Gear</button>
-    <button class="tab-btn" data-cat="oddities">Oddities</button>
+  <!-- Les deux onglets : data-tab = id du panneau affiché -->
+  <div class="tabs">
+    <button class="tab active" data-tab="pAdd">➕ Ajouter</button>
+    <button class="tab" data-tab="pList">🎒 Équipement</button>
   </div>
 
-  <!-- Click-to-Add Item Library -->
-  <div id="item-library"></div>
+  <!-- Onglet 1 : ajout d'un objet (nom + emoji) -->
+  <div class="panel active" id="pAdd">
+    <div class="lbl">Nom de l'objet</div>
+    <input type="text" id="name" placeholder="Ex : Corde de 15 m" maxlength="40" autocomplete="off">
+    <div class="lbl">Emoji (clique une suggestion ou tape/colle le tien)</div>
+    <div class="row"><input type="text" id="emoji" maxlength="8" value="📦"></div>
+    <div id="picker"></div>
+    <div class="lbl">Quantité</div>
+    <input type="number" id="qty" min="1" max="999" value="1">
+    <button id="add">Ajouter au sac</button>
+  </div>
 
-  <!-- Custom Upload & Save Controls -->
-  <div class="control-group">
-    <div class="btn-row">
-      <label class="action-btn">
-        + Add Item Image
-        <input type="file" id="upload-item" accept="image/*" multiple>
-      </label>
-      <label class="action-btn">
-        Change Bag BG
-        <input type="file" id="upload-bg" accept="image/*">
-      </label>
+  <!-- Onglet 2 : liste textuelle de l'équipement (remplie par le JS) -->
+  <div class="panel" id="pList"></div>
+
+  <div class="tools">
+    <div class="row">
+      <label class="btn">Fond du sac<input type="file" id="upBg" accept="image/*"></label>
+      <button id="resetBg" title="Remettre le sac par défaut">Fond par défaut</button>
     </div>
-    <div class="btn-row">
-      <button class="action-btn" id="btn-export">Export JSON</button>
-      <label class="action-btn">
-        Import JSON
-        <input type="file" id="import-json" accept=".json">
-      </label>
-      <button class="action-btn" id="btn-clear" title="Empty Backpack">Clear</button>
+    <div class="row">
+      <button id="export">Exporter</button>
+      <label class="btn">Importer<input type="file" id="import" accept=".json"></label>
+      <button id="clear">Vider</button>
     </div>
   </div>
 </div>
 
+<!-- ===== ZONE DE TRAVAIL ===== -->
 <div id="workspace">
-  <div class="hint">Click an item on the left to drop it in • Scroll wheel to resize • Drag freely</div>
-  <div id="backpack-stage"></div>
-
-  <div id="item-toolbar">
-    <span id="selected-label">Item</span>
-    <button id="btn-smaller" title="Shrink">-</button>
-    <button id="btn-bigger" title="Enlarge">+</button>
-    <button id="btn-rotate" title="Rotate 45°">↻</button>
-    <button id="btn-front" title="Bring to Front">Front</button>
-    <button id="btn-delete" class="danger" title="Remove Item">Remove</button>
+  <div class="hint">Glisser = déplacer • Molette = taille • Suppr = retirer</div>
+  <div id="stage"></div>
+  <div id="toolbar">
+    <span id="selName">Objet</span>
+    <button id="smaller" title="Réduire">−</button>
+    <button id="bigger" title="Agrandir">+</button>
+    <button id="rotate" title="Pivoter de 45°">↻</button>
+    <button id="front" title="Premier plan">Avant</button>
+    <button id="del" class="danger" title="Retirer">Retirer</button>
   </div>
 </div>
 
 <script>
-  // Built-in SVG Starter Icons (No external links needed)
-  const svgIcon = (inner) =>
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(`<svg xmlns="http://w3.org" viewBox="0 0 100 100">${inner}</svg>`);
-
-  const DEFAULT_BACKPACK_SVG = svgIcon(`
+  /* ===== 1. DONNÉES DE BASE ===== */
+  // Fond par défaut : un sac à dos dessiné en SVG (adresse "data:" utilisable en CSS)
+  const DEFAULT_BG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
     <rect x="14" y="16" width="72" height="72" rx="18" fill="#4a3222" stroke="#26180f" stroke-width="3"/>
     <rect x="22" y="26" width="56" height="52" rx="12" fill="#2d1e14" stroke="#6e4b34" stroke-width="2"/>
     <rect x="6" y="34" width="12" height="36" rx="5" fill="#3d291c" stroke="#26180f" stroke-width="2"/>
     <rect x="82" y="34" width="12" height="36" rx="5" fill="#3d291c" stroke="#26180f" stroke-width="2"/>
     <path d="M26 16 Q50 4 74 16 L70 28 Q50 22 30 28 Z" fill="#5c3e2b" stroke="#26180f" stroke-width="2"/>
-    <circle cx="80" cy="64" r="4" fill="#38bdf8"/>
-    <path d="M76 64 L76 74 L68 74" fill="none" stroke="#38bdf8" stroke-width="2"/>
-  `);
+    <circle cx="80" cy="64" r="4" fill="#38bdf8"/></svg>`);
 
-  const STARTER_ITEMS = [
-    { name: 'Detonation Cypher', cat: 'cyphers', img: svgIcon('<circle cx="50" cy="54" r="24" fill="#334155" stroke="#94a3b8" stroke-width="3"/><circle cx="50" cy="54" r="10" fill="#38bdf8"/><rect x="44" y="22" width="12" height="10" rx="2" fill="#f59e0b"/>') },
-    { name: 'Injector Vials', cat: 'cyphers', img: svgIcon('<rect x="34" y="25" width="12" height="50" rx="4" fill="#0ea5e9" stroke="#e2e8f0" stroke-width="2"/><rect x="54" y="30" width="12" height="45" rx="4" fill="#10b981" stroke="#e2e8f0" stroke-width="2"/>') },
-    { name: 'Buzzer Pistol', cat: 'weapons', img: svgIcon('<path d="M22 38 L76 38 L72 52 L44 52 L38 72 L24 70 L30 50 L22 50 Z" fill="#64748b" stroke="#1e293b" stroke-width="3"/><circle cx="64" cy="45" r="3" fill="#38bdf8"/>') },
-    { name: 'Synth Blade', cat: 'weapons', img: svgIcon('<path d="M24 76 L68 24 L78 22 L76 32 L32 82 Z" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><line x1="20" y1="68" x2="38" y2="84" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>') },
-    { name: 'Glowglobe', cat: 'gear', img: svgIcon('<circle cx="50" cy="50" r="22" fill="#fef08a" stroke="#eab308" stroke-width="3"/><circle cx="50" cy="50" r="12" fill="#ffffff" opacity="0.8"/>') },
-    { name: '50ft Rope', cat: 'gear', img: svgIcon('<ellipse cx="50" cy="50" rx="26" ry="18" fill="none" stroke="#d97706" stroke-width="8"/><ellipse cx="50" cy="50" rx="18" ry="11" fill="none" stroke="#b45309" stroke-width="4"/>') },
-    { name: 'Rations (3d)', cat: 'gear', img: svgIcon('<rect x="26" y="34" width="48" height="34" rx="6" fill="#92400e" stroke="#451a03" stroke-width="3"/><line x1="42" y1="34" x2="42" y2="68" stroke="#f59e0b" stroke-width="3"/><line x1="58" y1="34" x2="58" y2="68" stroke="#f59e0b" stroke-width="3"/>') },
+  // Emojis suggérés dans l'onglet "Ajouter". Pour en ajouter : les coller dans cette liste.
+  const EMOJIS = ['🗡️','⚔️','🏹','🔫','🛡️','💣','🧪','⚗️','💊','🩹','🔦','💡','🧭','🗝️','🔑','📜','📖','🎒','🧰','🔧',
+    '⚙️','🔩','🪢','🍖','🍞','💧','🔮','💎','🪙','💰','🧿','🦴','🧬','🔋','⚡','🤖','👁️','🧲','📡','🛰️','🕯️','📦'];
+
+  /* ===== 2. ÉTAT DE L'APPLICATION =====
+     placed[i] = {id, name, emoji, x, y (centre en %), size (% largeur), rot (°), z}
+     La liste textuelle de l'onglet Équipement = ce tableau. */
+  const KEY = 'ninth-world-pack-v2';
+  let S = {placed: [], bg: null, nextId: 1, z: 1};
+  let selected = null;
+
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage');
+
+  // Sauvegarde auto dans le navigateur (try/catch : peut être bloqué dans un iframe Notion)
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.placed)) S = {...S, ...d}; } catch (e) {} };
+
+  /* ===== 3. ONGLETS ===== */
+  function showTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+  }
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+
+  /* ===== 4. ONGLET "AJOUTER" ===== */
+  // Grille de suggestions d'emojis : un clic remplit le champ emoji
+  EMOJIS.forEach(em => {
+    const b = document.createElement('button'); b.textContent = em;
+    b.onclick = () => { $('#emoji').value = em; markPicked(); };
+    $('#picker').append(b);
+  });
+  function markPicked() {   // surligne la suggestion correspondant au champ
+    document.querySelectorAll('#picker button').forEach(b => b.classList.toggle('on', b.textContent === $('#emoji').value.trim()));
+  }
+  $('#emoji').oninput = markPicked;
+
+  function addItem() {
+    const name = $('#name').value.trim() || 'Objet';
+    const emoji = $('#emoji').value.trim() || '📦';
+    const qty = Math.max(1, Math.min(999, parseInt($('#qty').value) || 1));   // quantité entre 1 et 999
+    const o = {id: S.nextId++, name, emoji, qty,
+      x: 50 + (Math.random() - .5) * 24, y: 50 + (Math.random() - .5) * 24,   // près du centre
+      size: 14, rot: 0, z: ++S.z};
+    S.placed.push(o); selected = o.id;
+    $('#name').value = ''; $('#qty').value = 1; $('#name').focus();
+    render(); save();
+  }
+  $('#add').onclick = addItem;
+  $('#name').onkeydown = e => { if (e.key === 'Enter') addItem(); };   // Entrée = ajouter
+
+  /* ===== 5. AFFICHAGE =====
+     render() redessine la scène ET la liste ; appelée après chaque modification. */
+  const sel = () => S.placed.find(p => p.id === selected);
+  // Libellé affiché partout : "3 x Rations", ou simplement "Corde" si un seul exemplaire
+  const label = o => (o.qty > 1 ? o.qty + ' x ' : '') + o.name;
+  function changeQty(o, d) { o.qty = Math.max(1, (o.qty || 1) + d); render(); save(); }
+
+  function applyStyle(el, o) {   // position / taille / rotation d'un objet
+    el.style.left = o.x + '%'; el.style.top = o.y + '%';
+    el.style.width = o.size + '%'; el.style.zIndex = o.z;
+    el.style.transform = `translate(-50%,-50%) rotate(${o.rot}deg)`;
+  }
+
+  function render() {
+    S.placed.forEach(o => { o.qty = o.qty || 1; });   // anciennes sauvegardes sans quantité
+    // --- scène ---
+    stage.style.backgroundImage = `url("${S.bg || DEFAULT_BG}")`;
+    stage.querySelectorAll('.placed').forEach(e => e.remove());
+    S.placed.forEach(o => {
+      const el = document.createElement('div');
+      el.className = 'placed' + (o.id === selected ? ' sel' : '');
+      el.dataset.id = o.id;
+      const em = document.createElement('span'); em.className = 'em'; em.textContent = o.emoji;
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = label(o);
+      el.append(em, nm); applyStyle(el, o); stage.append(el);
+    });
+    // --- compteur + barre d'outils ---
+    const n = S.placed.length;
+    $('#count').textContent = n + (n > 1 ? ' objets' : ' objet');
+    const cur = sel();
+    $('#toolbar').style.display = cur ? 'flex' : 'none';
+    if (cur) $('#selName').textContent = cur.emoji + ' ' + label(cur);
+    // --- liste textuelle (onglet Équipement) ---
+    const list = $('#pList'); list.innerHTML = '';
+    if (!n) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Le sac est vide.'; list.append(d); }
+    S.placed.forEach(o => {
+      const r = document.createElement('div'); r.className = 'item' + (o.id === selected ? ' sel' : '');
+      const e = document.createElement('span'); e.className = 'e'; e.textContent = o.emoji;
+      const t = document.createElement('span'); t.className = 'n'; t.textContent = label(o); t.title = 'Double-clic pour renommer';
+      const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.title = 'Retirer';
+      r.onclick = () => { selected = o.id; render(); };               // clic = sélectionner dans le sac
+      r.ondblclick = () => { const v = prompt('Nouveau nom :', o.name); if (v && v.trim()) { o.name = v.trim(); render(); save(); } };
+      x.onclick = ev => { ev.stopPropagation(); selected = o.id; remove(); };
+      // Boutons − / + pour ajuster la quantité sans ressaisir l'objet
+      const mk = (txt, d) => { const b = document.createElement('button'); b.className = 'q'; b.textContent = txt;
+        b.onclick = ev => { ev.stopPropagation(); changeQty(o, d); }; return b; };
+      r.append(e, t, mk('−', -1), mk('+', 1), x); list.append(r);
+    });
+  }
+
+  /* ===== 6. GLISSER-DÉPOSER (souris + tactile via Pointer Events) ===== */
+  const itemAt = e => { const el = e.target.closest('.placed'); return el ? S.placed.find(p => p.id == el.dataset.id) : null; };
+  let drag = null;
+  stage.addEventListener('pointerdown', e => {
+    const o = itemAt(e);
+    if (!o) { selected = null; render(); return; }      // clic dans le vide = désélection
+    selected = o.id; o.z = ++S.z; render();
+    const el = stage.querySelector(`[data-id="${o.id}"]`);
+    el.setPointerCapture(e.pointerId);
+    const r = stage.getBoundingClientRect();
+    drag = {o, el, r, dx: (e.clientX - r.left) / r.width * 100 - o.x, dy: (e.clientY - r.top) / r.height * 100 - o.y};
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const {o, el, r, dx, dy} = drag;
+    o.x = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100 - dx));
+    o.y = Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100 - dy));
+    applyStyle(el, o);
+  });
+  const endDrag = () => { if (drag) { drag = null; save(); } };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  /* ===== 7. TAILLE / ROTATION / SUPPRESSION ===== */
+  const resize = (o, d) => { o.size = Math.min(80, Math.max(4, o.size + d)); render(); save(); };
+  stage.addEventListener('wheel', e => {            // molette sur un objet = redimensionner
+    const o = itemAt(e); if (!o) return;
+    e.preventDefault(); resize(o, e.deltaY < 0 ? 1.5 : -1.5);
+  }, {passive: false});
+  $('#smaller').onclick = () => sel() && resize(sel(), -2);
+  $('#bigger').onclick = () => sel() && resize(sel(), 2);
+  $('#rotate').onclick = () => { const o = sel(); if (o) { o.rot = (o.rot + 45) % 360; render(); save(); } };
+  $('#front').onclick = () => { const o = sel(); if (o) { o.z = ++S.z; render(); save(); } };
+  function remove() { S.placed = S.placed.filter(p => p.id !== selected); selected = null; render(); save(); }
+  $('#del').onclick = remove;
+  document.addEventListener('keydown', e => {
+    // Suppr/Retour arrière retire l'objet, sauf si on est en train de taper dans un champ
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) remove();
+  });
+
+  /* ===== 8. FOND DU SAC (image réduite pour ne pas saturer le stockage) ===== */
+  $('#upBg').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1400 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        S.bg = c.toDataURL('image/jpeg', .85); save(); render();
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(f); e.target.value = '';
+  };
+  $('#resetBg').onclick = () => { S.bg = null; save(); render(); };
+
+  /* ===== 9. EXPORT / IMPORT JSON (sauvegarde de secours) ===== */
+  $('#export').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {type: 'application/json'}));
+    a.download = 'explorer-pack.json'; a.click();
+  };
+  $('#import').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const d = JSON.parse(fr.result);
+        if (!Array.isArray(d.placed)) throw 0;
+        S = {bg: null, nextId: 1, z: 1, ...d, placed: d.placed.filter(o => o && o.emoji)}; selected = null;
+        save(); render();
+      } catch (err) { alert('Fichier JSON invalide.'); }
+    };
+    fr.readAsText(f); e.target.value = '';
+  };
+  $('#clear').onclick = () => { if (confirm('Vider le sac ?')) { S.placed = []; selected = null; render(); save(); } };
+
+  /* ===== 10. DÉMARRAGE ===== */
+  load(); markPicked(); render();
+</script>
+</body>
+</html>
