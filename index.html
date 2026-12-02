@@ -34,6 +34,9 @@
 
   /* Onglet "Ajouter" : aperçu de l'emoji + sa saisie, puis grille de suggestions */
   #add{flex:none;align-self:flex-start;padding:4px 12px;font-size:.75rem}
+  #imgPrev{width:40px;height:40px;object-fit:contain;border:1px solid var(--amber);border-radius:5px;background:#2b2521}
+  .placed .em.pic{width:78cqw;height:78cqw;margin:0 auto;object-fit:contain}   /* image d'objet sur la scène */
+  .item .e.pic{width:1.6rem;height:1.6rem;object-fit:contain}                   /* image d'objet dans les listes */
   #emoji{width:64px;font-size:1.6rem;text-align:center;padding:4px}
   #picker{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
   #picker button{flex:none;font-size:1.2rem;padding:4px 0}
@@ -102,16 +105,21 @@
 
   <!-- Les deux onglets : data-tab = id du panneau affiché -->
   <div class="tabs">
-    <button class="tab" data-tab="pList">🎒 Équipement</button>
-    <button class="tab active" data-tab="pAdd">➕ Ajouter</button>
+    <button class="tab active" data-tab="pList">🎒 Équipement</button>
+    <button class="tab" data-tab="pAdd">➕ Ajouter</button>
   </div>
 
   <!-- Onglet 1 : ajout d'un objet (nom + emoji) -->
-  <div class="panel active" id="pAdd">
+  <div class="panel" id="pAdd">
     <div class="lbl">Nom de l'objet</div>
     <input type="text" id="name" placeholder="Ex : Corde de 15 m" maxlength="40" autocomplete="off">
-    <div class="lbl">Emoji (clique une suggestion ou tape/colle le tien)</div>
-    <div class="row"><input type="text" id="emoji" maxlength="8" value="📦"></div>
+    <div class="lbl">Emoji (suggestion, ou le tien) ou image</div>
+    <div class="row" style="align-items:center">
+      <input type="text" id="emoji" maxlength="8" value="📦">
+      <label class="btn" title="Utiliser une image à la place de l'emoji" style="flex:none;padding:4px 10px">🖼️ Image<input type="file" id="imgFile" accept="image/*"></label>
+      <img id="imgPrev" alt="" style="display:none">
+      <button id="imgClear" title="Retirer l'image" style="display:none;flex:none;padding:4px 8px">✕</button>
+    </div>
     <div id="picker"></div>
     <div class="lbl">Catégorie (range l'objet automatiquement)</div>
     <select id="cat">
@@ -127,7 +135,7 @@
   </div>
 
   <!-- Onglet 2 : liste textuelle de l'équipement (remplie par le JS) -->
-  <div class="panel" id="pList"></div>
+  <div class="panel active" id="pList"></div>
 
   <div class="tools">
     <div class="row">
@@ -150,6 +158,8 @@
   <div id="info">
     <div class="row">
       <input type="text" id="iEmoji" maxlength="8" style="width:56px;text-align:center;font-size:1.3rem">
+      <label class="btn" title="Image à la place de l'emoji" style="flex:none;padding:4px 8px">🖼️<input type="file" id="iImg" accept="image/*"></label>
+      <button id="iImgClear" title="Retirer l'image" style="display:none;flex:none;padding:4px 8px">✕</button>
       <input type="text" id="iName" maxlength="40" style="flex:1">
     </div>
     <div class="row">
@@ -223,9 +233,37 @@
   }
   $('#emoji').oninput = markPicked;
 
+  // Image importée à la place de l'emoji (optionnelle). Réduite à 160 px max pour ne pas saturer le stockage.
+  let pendingImg = null;   // image choisie dans l'onglet Ajouter, pas encore associée à un objet
+  function shrinkImg(file, cb) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 160 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/png'));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function setPending(d) {
+    pendingImg = d;
+    $('#imgPrev').style.display = d ? '' : 'none'; $('#imgClear').style.display = d ? '' : 'none';
+    if (d) $('#imgPrev').src = d;
+  }
+  $('#imgFile').onchange = e => { const f = e.target.files[0]; if (f) shrinkImg(f, setPending); e.target.value = ''; };
+  $('#imgClear').onclick = () => setPending(null);
+  // Pastille d'un objet : son image si elle existe, sinon son emoji
+  function icon(o, cls) {
+    if (o.img) { const i = document.createElement('img'); i.src = o.img; i.className = cls + ' pic'; return i; }
+    const e = document.createElement('span'); e.className = cls; e.textContent = o.emoji; return e;
+  }
   function setPocket(c, open) { $('#pk-' + c).classList.toggle('open', open); }
   function resetForm(cat) {
-    $('#name').value = ''; $('#qty').value = 1; $('#desc').value = ''; $('#name').focus();
+    $('#name').value = ''; $('#qty').value = 1; $('#desc').value = ''; setPending(null); $('#name').focus();
     if (cat !== 'main') setPocket(cat, true);   // ouvre la poche pour voir l'objet ajouté
   }
   function addItem() {
@@ -236,10 +274,10 @@
     // Fusion : même nom (sans tenir compte de la casse) dans la même catégorie => on additionne les quantités
     const dup = S.placed.find(p => p.cat === cat && p.name.toLowerCase() === name.toLowerCase());
     if (dup) {
-      dup.qty = (dup.qty || 1) + qty; if (!dup.desc) dup.desc = desc;
+      dup.qty = (dup.qty || 1) + qty; if (!dup.desc) dup.desc = desc; if (!dup.img && pendingImg) dup.img = pendingImg;
       selected = dup.id; resetForm(cat); render(); save(); return;
     }
-    const o = {id: S.nextId++, name, emoji, qty, cat, desc,
+    const o = {id: S.nextId++, name, emoji, qty, cat, desc, img: pendingImg,
       x: 50 + (Math.random() - .5) * 24, y: 50 + (Math.random() - .5) * 24,   // près du centre
       size: 14, rot: 0, z: ++S.z};
     S.placed.push(o); selected = o.id;
@@ -272,7 +310,7 @@
       const el = document.createElement('div');
       el.className = 'placed' + (o.id === selected ? ' sel' : '');
       el.dataset.id = o.id;
-      const em = document.createElement('span'); em.className = 'em'; em.textContent = o.emoji;
+      const em = icon(o, 'em');
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = label(o);
       el.append(em, nm); applyStyle(el, o); stage.append(el);
     });
@@ -281,7 +319,7 @@
     $('#count').textContent = n + (n > 1 ? ' objets' : ' objet');
     const cur = sel();
     $('#toolbar').style.display = cur && cur.cat === 'main' ? 'flex' : 'none';
-    if (cur) $('#selName').textContent = cur.emoji + ' ' + label(cur);
+    if (cur) $('#selName').textContent = (cur.img ? '' : cur.emoji + ' ') + label(cur);
     // --- poches : languette (nom + compteur) et liste des objets ; clic sur une ligne = fiche ---
     ['cyphers', 'oddities'].forEach(c => {
       const pk = $('#pk-' + c), items = S.placed.filter(o => o.cat === c), pl = pk.querySelector('.pl');
@@ -290,7 +328,7 @@
       const t = document.createElement('div'); t.className = 'pt'; t.textContent = items.length ? CATS[c] : CATS[c] + ' — vide'; pl.append(t);
       items.forEach(o => {
         const r = document.createElement('div'); r.className = 'item' + (o.id === selected ? ' sel' : '');
-        const e = document.createElement('span'); e.className = 'e'; e.textContent = o.emoji;
+        const e = icon(o, 'e');
         const n = document.createElement('span'); n.className = 'n'; n.textContent = label(o);
         r.onclick = () => openInfo(o); r.append(e, n); pl.append(r);
       });
@@ -300,7 +338,7 @@
     if (!n) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Le sac est vide.'; list.append(d); }
     S.placed.forEach(o => {
       const r = document.createElement('div'); r.className = 'item' + (o.id === selected ? ' sel' : '');
-      const e = document.createElement('span'); e.className = 'e'; e.textContent = o.emoji;
+      const e = icon(o, 'e');
       const t = document.createElement('span'); t.className = 'n'; t.textContent = label(o) + (o.cat !== 'main' ? '  · ' + CATS[o.cat] : '');
       const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.title = 'Retirer';
       r.onclick = () => openInfo(o);   // clic = ouvrir la fiche (description, quantité, catégorie)
@@ -371,7 +409,7 @@
   function openInfo(o) {
     infoId = o.id; selected = o.id;
     $('#iEmoji').value = o.emoji; $('#iName').value = o.name; $('#iQty').value = o.qty;
-    $('#iCat').value = o.cat; $('#iDesc').value = o.desc;
+    $('#iCat').value = o.cat; $('#iDesc').value = o.desc; $('#iImgClear').style.display = o.img ? '' : 'none';
     $('#info').style.display = 'flex'; render();
   }
   function closeInfo() { infoId = null; $('#info').style.display = 'none'; }
@@ -385,6 +423,15 @@
   bind('#iQty', (o, v) => { o.qty = Math.max(1, Math.min(999, parseInt(v) || 1)); });
   bind('#iCat', (o, v) => { o.cat = v; if (v !== 'main') setPocket(v, true); });
   bind('#iDesc', (o, v) => { o.desc = v; });
+  $('#iImg').onchange = e => {
+    const f = e.target.files[0], o = S.placed.find(p => p.id === infoId);
+    if (f && o) shrinkImg(f, d => { o.img = d; $('#iImgClear').style.display = ''; render(); save(); });
+    e.target.value = '';
+  };
+  $('#iImgClear').onclick = () => {
+    const o = S.placed.find(p => p.id === infoId);
+    if (o) { o.img = null; $('#iImgClear').style.display = 'none'; render(); save(); }
+  };
   $('#iClose').onclick = closeInfo;
   $('#iDel').onclick = () => { selected = infoId; remove(); };
   $('#infoBtn').onclick = () => sel() && openInfo(sel());
